@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bibliothèque - CineStream</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #0a0a0a;
+            --secondary-dark: #1a1a1a;
+            --accent-gold: #d4af37;
+            --text-light: #f5f5f5;
+            --text-muted: #b0b0b0;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--primary-dark);
+            color: var(--text-light);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #f4d03f 50%, var(--accent-gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .movie-card {
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .movie-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: 0 25px 50px rgba(212, 175, 55, 0.3);
+        }
+        
+        .filter-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .filter-btn.active {
+            background: var(--accent-gold);
+            color: black;
+            transform: scale(1.05);
+        }
+        
+        .nav-blur {
+            backdrop-filter: blur(20px);
+            background: rgba(10, 10, 10, 0.8);
+        }
+        
+        .search-container {
+            position: relative;
+        }
+        
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #1a1a1a;
+            border: 1px solid #374151;
+            border-radius: 0.5rem;
+            margin-top: 0.5rem;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 10;
+            display: none;
+        }
+        
+        .suggestion-item {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .suggestion-item:hover {
+            background: #374151;
+        }
+        
+        .rating-stars {
+            display: flex;
+            gap: 2px;
+        }
+        
+        .star {
+            color: #6b7280;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .star.active {
+            color: var(--accent-gold);
+        }
+        
+        .star:hover {
+            color: var(--accent-gold);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 nav-blur border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-8">
+                    <h1 class="text-2xl font-bold gradient-text" style="font-family: 'Playfair Display', serif;">
+                        <a href="index.html">CineStream</a>
+                    </h1>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="index.html" class="text-gray-300 hover:text-yellow-400 transition-colors">Accueil</a>
+                        <a href="#" class="text-yellow-400 font-semibold">Bibliothèque</a>
+                        <a href="profile.html" class="text-gray-300 hover:text-yellow-400 transition-colors">Profil</a>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Rechercher des films..." 
+                               class="bg-gray-800 text-white px-4 py-2 rounded-full w-64 focus:outline-none focus:ring-2 focus:ring-yellow-400 transition-all">
+                        <div id="searchSuggestions" class="search-suggestions"></div>
+                    </div>
+                    <button class="bg-yellow-400 text-black px-4 py-2 rounded-full font-semibold hover:bg-yellow-300 transition-colors">
+                        S'abonner
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header Section -->
+    <section class="pt-32 pb-16 bg-gradient-to-b from-gray-900 to-black">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-12">
+                <h2 class="text-5xl font-bold gradient-text mb-4" style="font-family: 'Playfair Display', serif;">
+                    Bibliothèque de Films
+                </h2>
+                <p class="text-gray-400 text-lg max-w-2xl mx-auto">
+                    Explorez notre collection complète de films soigneusement sélectionnés pour vous
+                </p>
+            </div>
+            
+            <!-- Filter Controls -->
+            <div class="bg-gray-800 rounded-2xl p-6 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <!-- Genre Filter -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Genre</label>
+                        <div class="flex flex-wrap gap-2" id="genreFilters">
+                            <button class="filter-btn active px-3 py-1 rounded-full text-sm bg-gray-700 text-gray-300" data-genre="all">
+                                Tous
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Year Filter -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Année</label>
+                        <select id="yearFilter" class="w-full bg-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                            <option value="all">Toutes les années</option>
+                            <option value="2020s">2020-2024</option>
+                            <option value="2010s">2010-2019</option>
+                            <option value="2000s">2000-2009</option>
+                            <option value="1990s">1990-1999</option>
+                            <option value="1980s">1980-1989</option>
+                            <option value="older">Avant 1980</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Rating Filter -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Note minimale</label>
+                        <div class="rating-stars" id="ratingFilter">
+                            <span class="star text-2xl" data-rating="1">★</span>
+                            <span class="star text-2xl" data-rating="2">★</span>
+                            <span class="star text-2xl" data-rating="3">★</span>
+                            <span class="star text-2xl" data-rating="4">★</span>
+                            <span class="star text-2xl" data-rating="5">★</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Sort Options -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-300 mb-3">Trier par</label>
+                        <select id="sortFilter" class="w-full bg-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                            <option value="title">Titre (A-Z)</option>
+                            <option value="year">Année (récent)</option>
+                            <option value="rating">Note (décroissante)</option>
+                            <option value="genre">Genre</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between mt-6 pt-6 border-t border-gray-700">
+                    <div class="text-sm text-gray-400">
+                        <span id="movieCount">0</span> films trouvés
+                    </div>
+                    <div class="flex space-x-3">
+                        <button onclick="resetFilters()" class="px-4 py-2 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-colors">
+                            Réinitialiser
+                        </button>
+                        <button onclick="applyFilters()" class="px-4 py-2 bg-yellow-400 text-black rounded-lg hover:bg-yellow-300 transition-colors font-semibold">
+                            Appliquer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Movies Grid -->
+    <section class="py-16 bg-black">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6" id="moviesGrid">
+                <!-- Movies will be populated by JavaScript -->
+            </div>
+            
+            <!-- Load More Button -->
+            <div class="text-center mt-12">
+                <button id="loadMoreBtn" onclick="loadMoreMovies()" 
+                        class="bg-yellow-400 text-black px-8 py-3 rounded-full font-bold hover:bg-yellow-300 transition-colors transform hover:scale-105">
+                    Charger plus de films
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Movie Details Modal -->
+    <div id="movieModal" class="fixed inset-0 bg-black bg-opacity-90 z-50 hidden flex items-center justify-center p-4">
+        <div class="relative w-full max-w-4xl">
+            <button onclick="closeMovieModal()" class="absolute -top-12 right-0 text-white text-3xl hover:text-yellow-400 z-10">
+                ✕
+            </button>
+            <div class="bg-gray-900 rounded-2xl overflow-hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2">
+                    <div class="relative">
+                        <img id="modalMovieImage" src="" alt="" class="w-full h-96 md:h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent md:hidden"></div>
+                    </div>
+                    <div class="p-8">
+                        <h3 id="modalMovieTitle" class="text-3xl font-bold text-white mb-4"></h3>
+                        <div class="flex items-center space-x-4 mb-6">
+                            <span id="modalMovieYear" class="text-gray-400"></span>
+                            <span class="text-gray-400">•</span>
+                            <span id="modalMovieGenre" class="text-gray-400"></span>
+                            <span class="text-gray-400">•</span>
+                            <div class="flex items-center space-x-1">
+                                <span class="text-yellow-400">⭐</span>
+                                <span id="modalMovieRating" class="text-white font-semibold"></span>
+                            </div>
+                        </div>
+                        <p id="modalMovieDescription" class="text-gray-300 mb-6 leading-relaxed"></p>
+                        <div class="flex flex-wrap gap-2 mb-8" id="modalMovieTags">
+                            <!-- Tags will be populated by JavaScript -->
+                        </div>
+                        <div class="flex space-x-4">
+                            <button onclick="playMovie()" class="bg-yellow-400 text-black px-6 py-3 rounded-full font-bold hover:bg-yellow-300 transition-colors flex items-center space-x-2">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                                <span>Regarder</span>
+                            </button>
+                            <button id="watchlistBtn" onclick="toggleWatchlistFromModal()" class="border-2 border-yellow-400 text-yellow-400 px-6 py-3 rounded-full font-bold hover:bg-yellow-400 hover:text-black transition-colors">
+                                + Watchlist
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 py-12 border-t border-gray-800">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <div class="mb-8">
+                <h4 class="text-2xl font-bold gradient-text mb-4" style="font-family: 'Playfair Display', serif;">
+                    CineStream
+                </h4>
+                <p class="text-gray-400 max-w-md mx-auto">
+                    Votre destination privilégiée pour une expérience cinématographique exceptionnelle
+                </p>
+            </div>
+            <div class="text-gray-500 text-sm">
+                © 2025 CineStream. Tous droits réservés. Conçu avec passion pour le cinéma.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Extended movie database for library
+        const allMovies = [
+            {
+                id: 1,
+                title: "Inception",
+                genre: "Sci-Fi",
+                year: 2010,
+                rating: 8.8,
+                image: "https://kimi-web-img.moonshot.cn/img/img.freepik.com/f1a87064dc4f9f0f245aae8709dbcd93012fdb79.jpg",
+                description: "Un voleur expérimenté dans l'art de l'extraction de rêves se voit confier la mission impossible d'implanter une idée dans l'esprit d'un héritier.",
+                tags: ["Sci-Fi", "Thriller", "Action", "Mind-bending"]
+            },
+            {
+                id: 2,
+                title: "The Dark Knight",
+                genre: "Action",
+                year: 2008,
+                rating: 9.0,
+                image: "https://kimi-web-img.moonshot.cn/img/www.impawards.com/6ba98a776413b20d58e13c3edbcafb663ae3cf67.jpg",
+                description: "Batman affronte le Joker dans un combat épique pour l'âme de Gotham City.",
+                tags: ["Action", "Crime", "Drama", "Superhero"]
+            },
+            {
+                id: 3,
+                title: "Pulp Fiction",
+                genre: "Crime",
+                year: 1994,
+                rating: 8.9,
+                image: "https://kimi-web-img.moonshot.cn/img/images.moviepostershop.com/734ff448b428f45c98201e4b834e5bc593f72eaf.jpg",
+                description: "Des histoires entrelacées de gangsters, de boxeurs et de criminels à Los Angeles.",
+                tags: ["Crime", "Drama", "Dark Comedy", "Cult Classic"]
+            },
+            {
+                id: 4,
+                title: "Interstellar",
+                genre: "Sci-Fi",
+                year: 2014,
+                rating: 8.6,
+                image: "https://kimi-web-img.moonshot.cn/img/img.freepik.com/18dda7dc7b00c2060d5c82a52e7a443bfb3471bd.jpg",
+                description: "Un voyage à travers l'espace et le temps pour sauver l'humanité.",
+                tags: ["Sci-Fi", "Drama", "Adventure", "Space"]
+            },
+            {
+                id: 5,
+                title: "The Matrix",
+                genre: "Sci-Fi",
+                year: 1999,
+                rating: 8.7,
+                image: "https://kimi-web-img.moonshot.cn/img/img.freepik.com/e6a9d12d9298cf642ab60828f7df151caada0374.jpg",
+                description: "La réalité n'est qu'une illusion dans ce monde de simulation.",
+                tags: ["Sci-Fi", "Action", "Cyberpunk", "Philosophical"]
+            },
+            {
+                id: 6,
+                title: "Casablanca",
+                genre: "Drama",
+                year: 1942,
+                rating: 8.5,
+                image: "https://kimi-web-img.moonshot.cn/img/fr.web.img3.acsta.net/f2f5a5206e27ed8db8baa7d03584f12d6f1365ae.jpg",
+                description: "Une histoire d'amour et de sacrifice pendant la Seconde Guerre mondiale.",
+                tags: ["Drama", "Romance", "War", "Classic"]
+            },
+            {
+                id: 7,
+                title: "The Good, the Bad and the Ugly",
+                genre: "Western",
+                year: 1966,
+                rating: 8.8,
+                image: "https://kimi-web-img.moonshot.cn/img/cdn.shoplightspeed.com/ae32f299f6cddb419e0a2a7f8eba5931d009d4aa.jpg",
+                description: "Un western épique sur la recherche de trésor pendant la guerre de Sécession.",
+                tags: ["Western", "Adventure", "Drama", "Epic"]
+            },
+            {
+                id: 8,
+                title: "Superhero Adventures",
+                genre: "Action",
+                year: 2023,
+                rating: 8.2,
+                image: "https://kimi-web-img.moonshot.cn/img/www.slashfilm.com/fd7b6834bca4686631cf35ddc5629109beea8f84.jpg",
+                description: "Les héros se réunissent pour sauver le monde d'une menace inimaginable.",
+                tags: ["Action", "Superhero", "Adventure", "Team-up"]
+            },
+            {
+                id: 9,
+                title: "Comedy Central",
+                genre: "Comedy",
+                year: 2023,
+                rating: 7.8,
+                image: "https://kimi-web-img.moonshot.cn/img/m1.behance.net/209a1ee8dcda47e883d30b5fc65a0049521e9107.jpg",
+                description: "Des rires garantis pour toute la famille dans cette comédie hilarante.",
+                tags: ["Comedy", "Family", "Humor", "Entertainment"]
+            },
+            {
+                id: 10,
+                title: "Mystery Manor",
+                genre: "Mystery",
+                year: 2023,
+                rating: 8.1,
+                image: "https://kimi-web-img.moonshot.cn/img/cdn5.vectorstock.com/1893c4c3ffa2db33562ad840dbe72d750a7da154.jpg",
+                description: "Un mystère qui dépasse l'imagination dans cette demeure hantée.",
+                tags: ["Mystery", "Thriller", "Suspense", "Detective"]
+            },
+            {
+                id: 11,
+                title: "Adventure Quest",
+                genre: "Adventure",
+                year: 2023,
+                rating: 8.3,
+                image: "https://kimi-web-img.moonshot.cn/img/img.freepik.com/f1b3dc620a018ad0e2a066fde3901801dfcecc95.jpg",
+                description: "Une aventure au-delà des limites de l'imagination.",
+                tags: ["Adventure", "Fantasy", "Exploration", "Quest"]
+            },
+            {
+                id: 12,
+                title: "Horror Nights",
+                genre: "Horror",
+                year: 2023,
+                rating: 7.5,
+                image: "https://kimi-web-img.moonshot.cn/img/i.ebayimg.com/1c2eb8ccf5f26a6530411592e4a46c697d5e9482.jpg",
+                description: "La peur n'a jamais été aussi réelle dans ce cauchemar absolu.",
+                tags: ["Horror", "Supernatural", "Fear", "Nightmare"]
+            }
+        ];
+
+        let currentFilters = {
+            genre: 'all',
+            year: 'all',
+            rating: 0,
+            sort: 'title',
+            search: ''
+        };
+
+        let filteredMovies = [...allMovies];
+        let currentMovieId = null;
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeLibrary();
+        });
+
+        function initializeLibrary() {
+            setupGenreFilters();
+            setupRatingFilter();
+            setupSearch();
+            setupFilters();
+            renderMovies();
+            updateMovieCount();
+        }
+
+        function setupGenreFilters() {
+            const genreContainer = document.getElementById('genreFilters');
+            const genres = ['all', ...new Set(allMovies.map(movie => movie.genre))];
+            
+            genres.forEach(genre => {
+                if (genre !== 'all') {
+                    const button = document.createElement('button');
+                    button.className = 'filter-btn px-3 py-1 rounded-full text-sm bg-gray-700 text-gray-300';
+                    button.textContent = genre;
+                    button.dataset.genre = genre;
+                    button.onclick = () => selectGenre(genre, button);
+                    genreContainer.appendChild(button);
+                }
+            });
+        }
+
+        function setupRatingFilter() {
+            const stars = document.querySelectorAll('#ratingFilter .star');
+            stars.forEach(star => {
+                star.addEventListener('click', function() {
+                    const rating = parseInt(this.dataset.rating);
+                    setRatingFilter(rating);
+                });
+                
+                star.addEventListener('mouseenter', function() {
+                    const rating = parseInt(this.dataset.rating);
+                    highlightStars(rating);
+                });
+            });
+            
+            document.getElementById('ratingFilter').addEventListener('mouseleave', function() {
+                highlightStars(currentFilters.rating);
+            });
+        }
+
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            const suggestions = document.getElementById('searchSuggestions');
+            
+            searchInput.addEventListener('input', function() {
+                const query = this.value.toLowerCase();
+                currentFilters.search = query;
+                
+                if (query.length > 0) {
+                    showSearchSuggestions(query);
+                } else {
+                    hideSearchSuggestions();
+                }
+                
+                applyFilters();
+            });
+            
+            searchInput.addEventListener('blur', function() {
+                setTimeout(hideSearchSuggestions, 200);
+            });
+        }
+
+        function setupFilters() {
+            document.getElementById('yearFilter').addEventListener('change', function() {
+                currentFilters.year = this.value;
+                applyFilters();
+            });
+            
+            document.getElementById('sortFilter').addEventListener('change', function() {
+                currentFilters.sort = this.value;
+                applyFilters();
+            });
+        }
+
+        function selectGenre(genre, button) {
+            // Remove active class from all genre buttons
+            document.querySelectorAll('#genreFilters .filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Add active class to selected button
+            button.classList.add('active');
+            
+            currentFilters.genre = genre;
+            applyFilters();
+        }
+
+        function setRatingFilter(rating) {
+            currentFilters.rating = rating;
+            highlightStars(rating);
+            applyFilters();
+        }
+
+        function highlightStars(rating) {
+            const stars = document.querySelectorAll('#ratingFilter .star');
+            stars.forEach((star, index) => {
+                if (index < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        function showSearchSuggestions(query) {
+            const suggestions = document.getElementById('searchSuggestions');
+            const matchingMovies = allMovies.filter(movie => 
+                movie.title.toLowerCase().includes(query) ||
+                movie.genre.toLowerCase().includes(query) ||
+                movie.tags.some(tag => tag.toLowerCase().includes(query))
+            ).slice(0, 5);
+            
+            if (matchingMovies.length > 0) {
+                suggestions.innerHTML = matchingMovies.map(movie => `
+                    <div class="suggestion-item" onclick="selectSuggestion('${movie.title}')">
+                        <div class="flex items-center space-x-3">
+                            <img src="${movie.image}" alt="${movie.title}" class="w-8 h-12 object-cover rounded">
+                            <div>
+                                <div class="text-white font-semibold">${movie.title}</div>
+                                <div class="text-gray-400 text-sm">${movie.genre} • ${movie.year}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                suggestions.style.display = 'block';
+            } else {
+                hideSearchSuggestions();
+            }
+        }
+
+        function hideSearchSuggestions() {
+            document.getElementById('searchSuggestions').style.display = 'none';
+        }
+
+        function selectSuggestion(title) {
+            document.getElementById('searchInput').value = title;
+            currentFilters.search = title.toLowerCase();
+            hideSearchSuggestions();
+            applyFilters();
+        }
+
+        function applyFilters() {
+            filteredMovies = allMovies.filter(movie => {
+                // Genre filter
+                if (currentFilters.genre !== 'all' && movie.genre !== currentFilters.genre) {
+                    return false;
+                }
+                
+                // Year filter
+                if (currentFilters.year !== 'all') {
+                    const year = movie.year;
+                    switch (currentFilters.year) {
+                        case '2020s':
+                            if (year < 2020 || year > 2024) return false;
+                            break;
+                        case '2010s':
+                            if (year < 2010 || year > 2019) return false;
+                            break;
+                        case '2000s':
+                            if (year < 2000 || year > 2009) return false;
+                            break;
+                        case '1990s':
+                            if (year < 1990 || year > 1999) return false;
+                            break;
+                        case '1980s':
+                            if (year < 1980 || year > 1989) return false;
+                            break;
+                        case 'older':
+                            if (year >= 1980) return false;
+                            break;
+                    }
+                }
+                
+                // Rating filter
+                if (currentFilters.rating > 0 && movie.rating < currentFilters.rating) {
+                    return false;
+                }
+                
+                // Search filter
+                if (currentFilters.search && 
+                    !movie.title.toLowerCase().includes(currentFilters.search) &&
+                    !movie.genre.toLowerCase().includes(currentFilters.search) &&
+                    !movie.tags.some(tag => tag.toLowerCase().includes(currentFilters.search))) {
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            // Sort movies
+            filteredMovies.sort((a, b) => {
+                switch (currentFilters.sort) {
+                    case 'title':
+                        return a.title.localeCompare(b.title);
+                    case 'year':
+                        return b.year - a.year;
+                    case 'rating':
+                        return b.rating - a.rating;
+                    case 'genre':
+                        return a.genre.localeCompare(b.genre);
+                    default:
+                        return 0;
+                }
+            });
+            
+            renderMovies();
+            updateMovieCount();
+        }
+
+        function renderMovies() {
+            const grid = document.getElementById('moviesGrid');
+            grid.innerHTML = '';
+            
+            filteredMovies.forEach(movie => {
+                const movieCard = createLibraryMovieCard(movie);
+                grid.appendChild(movieCard);
+            });
+            
+            // Add stagger animation
+            anime({
+                targets: '.movie-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                easing: 'easeOutExpo',
+                duration: 800,
+                delay: (el, i) => 100 * i
+            });
+        }
+
+        function createLibraryMovieCard(movie) {
+            const card = document.createElement('div');
+            card.className = 'movie-card cursor-pointer';
+            card.onclick = () => openMovieModal(movie);
+            
+            card.innerHTML = `
+                <div class="relative overflow-hidden rounded-lg bg-gray-800 group">
+                    <img src="${movie.image}" alt="${movie.title}" 
+                         class="w-full h-80 object-cover transition-transform duration-300 group-hover:scale-110">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <div class="absolute bottom-4 left-4 right-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="bg-yellow-400 text-black px-2 py-1 rounded text-xs font-bold">${movie.genre}</span>
+                                <span class="text-white text-sm">⭐ ${movie.rating}</span>
+                            </div>
+                            <p class="text-gray-300 text-sm line-clamp-3">${movie.description}</p>
+                        </div>
+                    </div>
+                    <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <button onclick="event.stopPropagation(); toggleWatchlist(${movie.id})" 
+                                class="bg-yellow-400 text-black p-2 rounded-full hover:bg-yellow-300 transition-colors">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <h4 class="text-white font-semibold text-lg mb-1">${movie.title}</h4>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-sm text-gray-400">
+                            <span>${movie.year}</span>
+                            <span>•</span>
+                            <span>${movie.genre}</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <span class="text-yellow-400 text-sm">⭐</span>
+                            <span class="text-white text-sm font-semibold">${movie.rating}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function openMovieModal(movie) {
+            currentMovieId = movie.id;
+            
+            document.getElementById('modalMovieImage').src = movie.image;
+            document.getElementById('modalMovieImage').alt = movie.title;
+            document.getElementById('modalMovieTitle').textContent = movie.title;
+            document.getElementById('modalMovieYear').textContent = movie.year;
+            document.getElementById('modalMovieGenre').textContent = movie.genre;
+            document.getElementById('modalMovieRating').textContent = movie.rating;
+            document.getElementById('modalMovieDescription').textContent = movie.description;
+            
+            const tagsContainer = document.getElementById('modalMovieTags');
+            tagsContainer.innerHTML = movie.tags.map(tag => 
+                `<span class="bg-gray-800 text-gray-300 px-3 py-1 rounded-full text-sm">${tag}</span>`
+            ).join('');
+            
+            document.getElementById('movieModal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMovieModal() {
+            document.getElementById('movieModal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+            currentMovieId = null;
+        }
+
+        function playMovie() {
+            if (currentMovieId) {
+                const movie = allMovies.find(m => m.id === currentMovieId);
+                alert(`Lancement du film: ${movie.title}\n\nDans une vraie application, cela ouvrirait le lecteur vidéo.`);
+                closeMovieModal();
+            }
+        }
+
+        function toggleWatchlistFromModal() {
+            if (currentMovieId) {
+                toggleWatchlist(currentMovieId);
+                updateWatchlistButton();
+            }
+        }
+
+        function updateWatchlistButton() {
+            if (currentMovieId) {
+                const watchlist = JSON.parse(localStorage.getItem('watchlist') || '[]');
+                const btn = document.getElementById('watchlistBtn');
+                if (watchlist.includes(currentMovieId)) {
+                    btn.textContent = 'Dans la Watchlist';
+                    btn.classList.add('bg-yellow-400', 'text-black');
+                    btn.classList.remove('border-2', 'border-yellow-400', 'text-yellow-400');
+                } else {
+                    btn.textContent = '+ Watchlist';
+                    btn.classList.remove('bg-yellow-400', 'text-black');
+                    btn.classList.add('border-2', 'border-yellow-400', 'text-yellow-400');
+                }
+            }
+        }
+
+        function toggleWatchlist(movieId) {
+            let watchlist = JSON.parse(localStorage.getItem('watchlist') || '[]');
+            
+            if (watchlist.includes(movieId)) {
+                watchlist = watchlist.filter(id => id !== movieId);
+                showNotification('Retiré de la watchlist');
+            } else {
+                watchlist.push(movieId);
+                showNotification('Ajouté à la watchlist');
+            }
+            
+            localStorage.setItem('watchlist', JSON.stringify(watchlist));
+            updateWatchlistButton();
+        }
+
+        function resetFilters() {
+            currentFilters = {
+                genre: 'all',
+                year: 'all',
+                rating: 0,
+                sort: 'title',
+                search: ''
+            };
+            
+            // Reset UI
+            document.getElementById('searchInput').value = '';
+            document.getElementById('yearFilter').value = 'all';
+            document.getElementById('sortFilter').value = 'title';
+            highlightStars(0);
+            
+            // Reset genre filter buttons
+            document.querySelectorAll('#genreFilters .filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector('#genreFilters .filter-btn[data-genre="all"]').classList.add('active');
+            
+            applyFilters();
+        }
+
+        function loadMoreMovies() {
+            showNotification('Chargement de plus de films...');
+            // In a real app, this would load more movies from an API
+        }
+
+        function updateMovieCount() {
+            document.getElementById('movieCount').textContent = filteredMovies.length;
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-24 right-6 bg-yellow-400 text-black px-6 py-3 rounded-lg font-semibold z-50 transform translate-x-full transition-transform duration-300';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
